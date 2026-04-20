@@ -1,0 +1,1241 @@
+`timescale 1ns / 1ps
+//////////////////////////////////////////////////////////////////////////////////
+// Company: 
+// Engineer: 
+// 
+// Create Date: 04/06/2026 11:14:59 AM
+// Design Name: 
+// Module Name: my_ALU
+// Project Name: 
+// Target Devices: 
+// Tool Versions: 
+// Description: 
+// 
+// Dependencies: 
+// 
+// Revision:
+// Revision 0.01 - File Created
+// Additional Comments:
+// 
+//////////////////////////////////////////////////////////////////////////////////
+
+module my_ALU(
+    input wire [15:0] A,
+    input wire [15:0] B,
+    input wire [3:0] ALU_ctrl,
+    output wire [15:0] S,
+    output wire Overflow,
+    output wire Zero
+);
+    // outputs from each opcode module
+    wire [15:0] sum_sub, sum_add, sum_or,  sum_and;
+    wire [15:0] sum_dec, sum_inc, sum_inv, sum_sll;
+    wire [15:0] sum_lte, sum_srl, sum_sla, sum_sra;
+    wire ov_sub, ov_add, ov_or,  ov_and;
+    wire ov_dec, ov_inc, ov_inv, ov_sll;
+    wire ov_lte, ov_srl, ov_sla, ov_sra;
+
+    // instantiate all opcode modules
+    subtract_16bit u_sub(.A(A), .B(B), .sum(sum_sub), .overflow(ov_sub));
+    add_16bit u_add(.A(A), .B(B), .sum(sum_add), .overflow(ov_add));
+    bitwise_OR u_or (.A(A), .B(B), .sum(sum_or),  .overflow(ov_or));
+    bitwise_AND u_and(.A(A), .B(B), .sum(sum_and), .overflow(ov_and));
+    decrement u_dec(.A(A), .sum(sum_dec), .overflow(ov_dec));
+    increment u_inc(.A(A), .sum(sum_inc), .overflow(ov_inc));
+    inverse u_inv(.A(A), .inverted(sum_inv), .overflow(ov_inv));
+    shift_left_logical u_sll(.A(A), .B(B), .sum(sum_sll), .overflow(ov_sll));
+    set_less_than_equal u_lte(.A(A), .B(B), .sum(sum_lte), .overflow(ov_lte));
+    shift_right_logical u_srl(.A(A), .B(B), .sum(sum_srl), .overflow(ov_srl));
+    shift_left_arithmetic u_sla(.A(A), .B(B), .sum(sum_sla), .overflow(ov_sla));
+    shift_right_arithmetic u_sra(.A(A), .B(B), .sum(sum_sra), .overflow(ov_sra));
+
+    // decode ALU_ctrl to one-hot enable signals
+    wire en_sub, en_add, en_or,  en_and;
+    wire en_dec, en_inc, en_inv, en_sll;
+    wire en_lte, en_srl, en_sla, en_sra;
+    wire not0, not1, not2, not3;
+
+    not g_n0(not0, ALU_ctrl[0]);
+    not g_n1(not1, ALU_ctrl[1]);
+    not g_n2(not2, ALU_ctrl[2]);
+    not g_n3(not3, ALU_ctrl[3]);
+
+    // 0000 subtract
+    and g_sub(en_sub, not3, not2, not1, not0);
+    // 0001 add
+    and g_add(en_add, not3, not2, not1, ALU_ctrl[0]);
+    // 0010 or
+    and g_or (en_or, not3, not2, ALU_ctrl[1], not0);
+    // 0011 and
+    and g_and(en_and, not3, not2, ALU_ctrl[1], ALU_ctrl[0]);
+    // 0100 decrement
+    and g_dec(en_dec, not3, ALU_ctrl[2], not1, not0);
+    // 0101 increment
+    and g_inc(en_inc, not3, ALU_ctrl[2], not1, ALU_ctrl[0]);
+    // 0110 inverse
+    and g_inv(en_inv, not3, ALU_ctrl[2], ALU_ctrl[1], not0);
+    // 1000 logical shift left
+    and g_sll(en_sll, ALU_ctrl[3], not2, not1, not0);
+    // 1001 set less than equal
+    and g_lte(en_lte, ALU_ctrl[3], not2, not1, ALU_ctrl[0]);
+    // 1010 logical shift right
+    and g_srl(en_srl, ALU_ctrl[3], not2, ALU_ctrl[1], not0);
+    // 1100 arithmetic shift left
+    and g_sla(en_sla, ALU_ctrl[3], ALU_ctrl[2], not1, not0);
+    // 1110 arithmetic shift right
+    and g_sra(en_sra, ALU_ctrl[3], ALU_ctrl[2], ALU_ctrl[1], not0);
+
+    // AND each output with its enable, then OR all together for S
+    wire [15:0] masked_sub, masked_add, masked_or, masked_and;
+    wire [15:0] masked_dec, masked_inc, masked_inv, masked_sll;
+    wire [15:0] masked_lte, masked_srl, masked_sla, masked_sra;
+
+    and g_sub0(masked_sub[0], sum_sub[0], en_sub);
+    and g_sub1(masked_sub[1], sum_sub[1], en_sub);
+    and g_sub2(masked_sub[2], sum_sub[2], en_sub);
+    and g_sub3(masked_sub[3], sum_sub[3], en_sub);
+    and g_sub4(masked_sub[4], sum_sub[4], en_sub);
+    and g_sub5(masked_sub[5], sum_sub[5], en_sub);
+    and g_sub6(masked_sub[6], sum_sub[6], en_sub);
+    and g_sub7(masked_sub[7], sum_sub[7], en_sub);
+    and g_sub8(masked_sub[8], sum_sub[8], en_sub);
+    and g_sub9(masked_sub[9], sum_sub[9], en_sub);
+    and g_sub10(masked_sub[10], sum_sub[10], en_sub);
+    and g_sub11(masked_sub[11], sum_sub[11], en_sub);
+    and g_sub12(masked_sub[12], sum_sub[12], en_sub);
+    and g_sub13(masked_sub[13], sum_sub[13], en_sub);
+    and g_sub14(masked_sub[14], sum_sub[14], en_sub);
+    and g_sub15(masked_sub[15], sum_sub[15], en_sub);
+
+    and g_add0(masked_add[0], sum_add[0], en_add);
+    and g_add1(masked_add[1], sum_add[1], en_add);
+    and g_add2(masked_add[2], sum_add[2], en_add);
+    and g_add3(masked_add[3], sum_add[3], en_add);
+    and g_add4(masked_add[4], sum_add[4], en_add);
+    and g_add5(masked_add[5], sum_add[5], en_add);
+    and g_add6(masked_add[6], sum_add[6], en_add);
+    and g_add7(masked_add[7], sum_add[7], en_add);
+    and g_add8(masked_add[8], sum_add[8], en_add);
+    and g_add9(masked_add[9], sum_add[9], en_add);
+    and g_add10(masked_add[10], sum_add[10], en_add);
+    and g_add11(masked_add[11], sum_add[11], en_add);
+    and g_add12(masked_add[12], sum_add[12], en_add);
+    and g_add13(masked_add[13], sum_add[13], en_add);
+    and g_add14(masked_add[14], sum_add[14], en_add);
+    and g_add15(masked_add[15], sum_add[15], en_add);
+
+    and g_or0(masked_or[0], sum_or[0], en_or);
+    and g_or1(masked_or[1], sum_or[1], en_or);
+    and g_or2(masked_or[2], sum_or[2], en_or);
+    and g_or3(masked_or[3], sum_or[3], en_or);
+    and g_or4(masked_or[4], sum_or[4], en_or);
+    and g_or5(masked_or[5], sum_or[5], en_or);
+    and g_or6(masked_or[6], sum_or[6], en_or);
+    and g_or7(masked_or[7], sum_or[7], en_or);
+    and g_or8(masked_or[8], sum_or[8], en_or);
+    and g_or9(masked_or[9], sum_or[9], en_or);
+    and g_or10(masked_or[10], sum_or[10], en_or);
+    and g_or11(masked_or[11], sum_or[11], en_or);
+    and g_or12(masked_or[12], sum_or[12], en_or);
+    and g_or13(masked_or[13], sum_or[13], en_or);
+    and g_or14(masked_or[14], sum_or[14], en_or);
+    and g_or15(masked_or[15], sum_or[15], en_or);
+
+    and g_and0(masked_and[0], sum_and[0], en_and);
+    and g_and1(masked_and[1], sum_and[1], en_and);
+    and g_and2(masked_and[2], sum_and[2], en_and);
+    and g_and3(masked_and[3], sum_and[3], en_and);
+    and g_and4(masked_and[4], sum_and[4], en_and);
+    and g_and5(masked_and[5], sum_and[5], en_and);
+    and g_and6(masked_and[6], sum_and[6], en_and);
+    and g_and7(masked_and[7], sum_and[7], en_and);
+    and g_and8(masked_and[8], sum_and[8], en_and);
+    and g_and9(masked_and[9], sum_and[9], en_and);
+    and g_and10(masked_and[10], sum_and[10], en_and);
+    and g_and11(masked_and[11], sum_and[11], en_and);
+    and g_and12(masked_and[12], sum_and[12], en_and);
+    and g_and13(masked_and[13], sum_and[13], en_and);
+    and g_and14(masked_and[14], sum_and[14], en_and);
+    and g_and15(masked_and[15], sum_and[15], en_and);
+
+    and g_dec0(masked_dec[0], sum_dec[0], en_dec);
+    and g_dec1(masked_dec[1], sum_dec[1], en_dec);
+    and g_dec2(masked_dec[2], sum_dec[2], en_dec);
+    and g_dec3(masked_dec[3], sum_dec[3], en_dec);
+    and g_dec4(masked_dec[4], sum_dec[4], en_dec);
+    and g_dec5(masked_dec[5], sum_dec[5], en_dec);
+    and g_dec6(masked_dec[6], sum_dec[6], en_dec);
+    and g_dec7(masked_dec[7], sum_dec[7], en_dec);
+    and g_dec8(masked_dec[8], sum_dec[8], en_dec);
+    and g_dec9(masked_dec[9], sum_dec[9], en_dec);
+    and g_dec10(masked_dec[10], sum_dec[10], en_dec);
+    and g_dec11(masked_dec[11], sum_dec[11], en_dec);
+    and g_dec12(masked_dec[12], sum_dec[12], en_dec);
+    and g_dec13(masked_dec[13], sum_dec[13], en_dec);
+    and g_dec14(masked_dec[14], sum_dec[14], en_dec);
+    and g_dec15(masked_dec[15], sum_dec[15], en_dec);
+
+    and g_inc0(masked_inc[0], sum_inc[0], en_inc);
+    and g_inc1(masked_inc[1], sum_inc[1], en_inc);
+    and g_inc2(masked_inc[2], sum_inc[2], en_inc);
+    and g_inc3(masked_inc[3], sum_inc[3], en_inc);
+    and g_inc4(masked_inc[4], sum_inc[4], en_inc);
+    and g_inc5(masked_inc[5], sum_inc[5], en_inc);
+    and g_inc6(masked_inc[6], sum_inc[6], en_inc);
+    and g_inc7(masked_inc[7], sum_inc[7], en_inc);
+    and g_inc8(masked_inc[8], sum_inc[8], en_inc);
+    and g_inc9(masked_inc[9], sum_inc[9], en_inc);
+    and g_inc10(masked_inc[10], sum_inc[10], en_inc);
+    and g_inc11(masked_inc[11], sum_inc[11], en_inc);
+    and g_inc12(masked_inc[12], sum_inc[12], en_inc);
+    and g_inc13(masked_inc[13], sum_inc[13], en_inc);
+    and g_inc14(masked_inc[14], sum_inc[14], en_inc);
+    and g_inc15(masked_inc[15], sum_inc[15], en_inc);
+
+    and g_inv0(masked_inv[0], sum_inv[0], en_inv);
+    and g_inv1(masked_inv[1], sum_inv[1], en_inv);
+    and g_inv2(masked_inv[2], sum_inv[2], en_inv);
+    and g_inv3(masked_inv[3], sum_inv[3], en_inv);
+    and g_inv4(masked_inv[4], sum_inv[4], en_inv);
+    and g_inv5(masked_inv[5], sum_inv[5], en_inv);
+    and g_inv6(masked_inv[6], sum_inv[6], en_inv);
+    and g_inv7(masked_inv[7], sum_inv[7], en_inv);
+    and g_inv8(masked_inv[8], sum_inv[8], en_inv);
+    and g_inv9(masked_inv[9], sum_inv[9], en_inv);
+    and g_inv10(masked_inv[10], sum_inv[10], en_inv);
+    and g_inv11(masked_inv[11], sum_inv[11], en_inv);
+    and g_inv12(masked_inv[12], sum_inv[12], en_inv);
+    and g_inv13(masked_inv[13], sum_inv[13], en_inv);
+    and g_inv14(masked_inv[14], sum_inv[14], en_inv);
+    and g_inv15(masked_inv[15], sum_inv[15], en_inv);
+
+    and g_sll0(masked_sll[0], sum_sll[0], en_sll);
+    and g_sll1(masked_sll[1], sum_sll[1], en_sll);
+    and g_sll2(masked_sll[2], sum_sll[2], en_sll);
+    and g_sll3(masked_sll[3], sum_sll[3], en_sll);
+    and g_sll4(masked_sll[4], sum_sll[4], en_sll);
+    and g_sll5(masked_sll[5], sum_sll[5], en_sll);
+    and g_sll6(masked_sll[6], sum_sll[6], en_sll);
+    and g_sll7(masked_sll[7], sum_sll[7], en_sll);
+    and g_sll8(masked_sll[8], sum_sll[8], en_sll);
+    and g_sll9(masked_sll[9], sum_sll[9], en_sll);
+    and g_sll10(masked_sll[10], sum_sll[10], en_sll);
+    and g_sll11(masked_sll[11], sum_sll[11], en_sll);
+    and g_sll12(masked_sll[12], sum_sll[12], en_sll);
+    and g_sll13(masked_sll[13], sum_sll[13], en_sll);
+    and g_sll14(masked_sll[14], sum_sll[14], en_sll);
+    and g_sll15(masked_sll[15], sum_sll[15], en_sll);
+
+    and g_lte0(masked_lte[0], sum_lte[0], en_lte);
+    and g_lte1(masked_lte[1], sum_lte[1], en_lte);
+    and g_lte2(masked_lte[2], sum_lte[2], en_lte);
+    and g_lte3(masked_lte[3], sum_lte[3], en_lte);
+    and g_lte4(masked_lte[4], sum_lte[4], en_lte);
+    and g_lte5(masked_lte[5], sum_lte[5], en_lte);
+    and g_lte6(masked_lte[6], sum_lte[6], en_lte);
+    and g_lte7(masked_lte[7], sum_lte[7], en_lte);
+    and g_lte8(masked_lte[8], sum_lte[8], en_lte);
+    and g_lte9(masked_lte[9], sum_lte[9], en_lte);
+    and g_lte10(masked_lte[10], sum_lte[10], en_lte);
+    and g_lte11(masked_lte[11], sum_lte[11], en_lte);
+    and g_lte12(masked_lte[12], sum_lte[12], en_lte);
+    and g_lte13(masked_lte[13], sum_lte[13], en_lte);
+    and g_lte14(masked_lte[14], sum_lte[14], en_lte);
+    and g_lte15(masked_lte[15], sum_lte[15], en_lte);
+
+    and g_srl0(masked_srl[0], sum_srl[0], en_srl);
+    and g_srl1(masked_srl[1], sum_srl[1], en_srl);
+    and g_srl2(masked_srl[2], sum_srl[2], en_srl);
+    and g_srl3(masked_srl[3], sum_srl[3], en_srl);
+    and g_srl4(masked_srl[4], sum_srl[4], en_srl);
+    and g_srl5(masked_srl[5], sum_srl[5], en_srl);
+    and g_srl6(masked_srl[6], sum_srl[6], en_srl);
+    and g_srl7(masked_srl[7], sum_srl[7], en_srl);
+    and g_srl8(masked_srl[8], sum_srl[8], en_srl);
+    and g_srl9(masked_srl[9], sum_srl[9], en_srl);
+    and g_srl10(masked_srl[10], sum_srl[10], en_srl);
+    and g_srl11(masked_srl[11], sum_srl[11], en_srl);
+    and g_srl12(masked_srl[12], sum_srl[12], en_srl);
+    and g_srl13(masked_srl[13], sum_srl[13], en_srl);
+    and g_srl14(masked_srl[14], sum_srl[14], en_srl);
+    and g_srl15(masked_srl[15], sum_srl[15], en_srl);
+
+    and g_sla0(masked_sla[0], sum_sla[0], en_sla);
+    and g_sla1(masked_sla[1], sum_sla[1], en_sla);
+    and g_sla2(masked_sla[2], sum_sla[2], en_sla);
+    and g_sla3(masked_sla[3], sum_sla[3], en_sla);
+    and g_sla4(masked_sla[4], sum_sla[4], en_sla);
+    and g_sla5(masked_sla[5], sum_sla[5], en_sla);
+    and g_sla6(masked_sla[6], sum_sla[6], en_sla);
+    and g_sla7(masked_sla[7], sum_sla[7], en_sla);
+    and g_sla8(masked_sla[8], sum_sla[8], en_sla);
+    and g_sla9(masked_sla[9], sum_sla[9], en_sla);
+    and g_sla10(masked_sla[10], sum_sla[10], en_sla);
+    and g_sla11(masked_sla[11], sum_sla[11], en_sla);
+    and g_sla12(masked_sla[12], sum_sla[12], en_sla);
+    and g_sla13(masked_sla[13], sum_sla[13], en_sla);
+    and g_sla14(masked_sla[14], sum_sla[14], en_sla);
+    and g_sla15(masked_sla[15], sum_sla[15], en_sla);
+
+    and g_sra0(masked_sra[0], sum_sra[0], en_sra);
+    and g_sra1(masked_sra[1], sum_sra[1], en_sra);
+    and g_sra2(masked_sra[2], sum_sra[2], en_sra);
+    and g_sra3(masked_sra[3], sum_sra[3], en_sra);
+    and g_sra4(masked_sra[4], sum_sra[4], en_sra);
+    and g_sra5(masked_sra[5], sum_sra[5], en_sra);
+    and g_sra6(masked_sra[6], sum_sra[6], en_sra);
+    and g_sra7(masked_sra[7], sum_sra[7], en_sra);
+    and g_sra8(masked_sra[8], sum_sra[8], en_sra);
+    and g_sra9(masked_sra[9], sum_sra[9], en_sra);
+    and g_sra10(masked_sra[10], sum_sra[10], en_sra);
+    and g_sra11(masked_sra[11], sum_sra[11], en_sra);
+    and g_sra12(masked_sra[12], sum_sra[12], en_sra);
+    and g_sra13(masked_sra[13], sum_sra[13], en_sra);
+    and g_sra14(masked_sra[14], sum_sra[14], en_sra);
+    and g_sra15(masked_sra[15], sum_sra[15], en_sra);
+
+    // OR all masked outputs together for each bit of S
+    or g_s0(S[0], masked_sub[0], masked_add[0], masked_or[0], masked_and[0],
+                   masked_dec[0], masked_inc[0], masked_inv[0], masked_sll[0],
+                   masked_lte[0], masked_srl[0], masked_sla[0], masked_sra[0]);
+    or g_s1(S[1], masked_sub[1], masked_add[1], masked_or[1], masked_and[1],
+                   masked_dec[1], masked_inc[1], masked_inv[1], masked_sll[1],
+                   masked_lte[1], masked_srl[1], masked_sla[1], masked_sra[1]);
+    or g_s2(S[2], masked_sub[2], masked_add[2], masked_or[2], masked_and[2],
+                   masked_dec[2], masked_inc[2], masked_inv[2], masked_sll[2],
+                   masked_lte[2], masked_srl[2], masked_sla[2], masked_sra[2]);
+    or g_s3(S[3], masked_sub[3], masked_add[3], masked_or[3], masked_and[3],
+                   masked_dec[3], masked_inc[3], masked_inv[3], masked_sll[3],
+                   masked_lte[3], masked_srl[3], masked_sla[3], masked_sra[3]);
+    or g_s4(S[4], masked_sub[4], masked_add[4], masked_or[4], masked_and[4],
+                   masked_dec[4], masked_inc[4], masked_inv[4], masked_sll[4],
+                   masked_lte[4], masked_srl[4], masked_sla[4], masked_sra[4]);
+    or g_s5(S[5], masked_sub[5], masked_add[5], masked_or[5], masked_and[5],
+                   masked_dec[5], masked_inc[5], masked_inv[5], masked_sll[5],
+                   masked_lte[5], masked_srl[5], masked_sla[5], masked_sra[5]);
+    or g_s6(S[6], masked_sub[6], masked_add[6], masked_or[6], masked_and[6],
+                   masked_dec[6], masked_inc[6], masked_inv[6], masked_sll[6],
+                   masked_lte[6], masked_srl[6], masked_sla[6], masked_sra[6]);
+    or g_s7(S[7], masked_sub[7], masked_add[7], masked_or[7], masked_and[7],
+                   masked_dec[7], masked_inc[7], masked_inv[7], masked_sll[7],
+                   masked_lte[7], masked_srl[7], masked_sla[7], masked_sra[7]);
+    or g_s8(S[8], masked_sub[8], masked_add[8], masked_or[8], masked_and[8],
+                   masked_dec[8], masked_inc[8], masked_inv[8], masked_sll[8],
+                   masked_lte[8], masked_srl[8], masked_sla[8], masked_sra[8]);
+    or g_s9(S[9], masked_sub[9], masked_add[9], masked_or[9], masked_and[9],
+                   masked_dec[9], masked_inc[9], masked_inv[9], masked_sll[9],
+                   masked_lte[9], masked_srl[9], masked_sla[9], masked_sra[9]);
+    or g_s10(S[10], masked_sub[10], masked_add[10], masked_or[10], masked_and[10],
+                    masked_dec[10], masked_inc[10], masked_inv[10],masked_sll[10],
+                    masked_lte[10], masked_srl[10], masked_sla[10],masked_sra[10]);
+    or g_s11(S[11], masked_sub[11], masked_add[11], masked_or[11], masked_and[11],
+                    masked_dec[11], masked_inc[11], masked_inv[11],masked_sll[11],
+                    masked_lte[11], masked_srl[11], masked_sla[11],masked_sra[11]);
+    or g_s12(S[12], masked_sub[12], masked_add[12], masked_or[12], masked_and[12],
+                    masked_dec[12], masked_inc[12], masked_inv[12],masked_sll[12],
+                    masked_lte[12], masked_srl[12], masked_sla[12],masked_sra[12]);
+    or g_s13(S[13], masked_sub[13], masked_add[13], masked_or[13], masked_and[13],
+                    masked_dec[13], masked_inc[13], masked_inv[13],masked_sll[13],
+                    masked_lte[13], masked_srl[13], masked_sla[13],masked_sra[13]);
+    or g_s14(S[14], masked_sub[14], masked_add[14], masked_or[14], masked_and[14],
+                    masked_dec[14], masked_inc[14], masked_inv[14],masked_sll[14],
+                    masked_lte[14], masked_srl[14], masked_sla[14],masked_sra[14]);
+    or g_s15(S[15], masked_sub[15], masked_add[15], masked_or[15], masked_and[15],
+                    masked_dec[15], masked_inc[15], masked_inv[15],masked_sll[15],
+                    masked_lte[15], masked_srl[15], masked_sla[15],masked_sra[15]);
+
+    // same idea for overflow
+    wire ov_masked_sub, ov_masked_add, ov_masked_or,  ov_masked_and;
+    wire ov_masked_dec, ov_masked_inc, ov_masked_inv, ov_masked_sll;
+    wire ov_masked_lte, ov_masked_srl, ov_masked_sla, ov_masked_sra;
+
+    and g_ovsub(ov_masked_sub, ov_sub, en_sub);
+    and g_ovadd(ov_masked_add, ov_add, en_add);
+    and g_ovor(ov_masked_or, ov_or, en_or);
+    and g_ovand(ov_masked_and, ov_and, en_and);
+    and g_ovdec(ov_masked_dec, ov_dec, en_dec);
+    and g_ovinc(ov_masked_inc, ov_inc, en_inc);
+    and g_ovinv(ov_masked_inv, ov_inv, en_inv);
+    and g_ovsll(ov_masked_sll, ov_sll, en_sll);
+    and g_ovlte(ov_masked_lte, ov_lte, en_lte);
+    and g_ovsrl(ov_masked_srl, ov_srl, en_srl);
+    and g_ovsla(ov_masked_sla, ov_sla, en_sla);
+    and g_ovsra(ov_masked_sra, ov_sra, en_sra);
+
+    or g_ov(Overflow, ov_masked_sub, ov_masked_add, ov_masked_or, ov_masked_and,
+            ov_masked_dec, ov_masked_inc, ov_masked_inv, ov_masked_sll,
+            ov_masked_lte, ov_masked_srl, ov_masked_sla, ov_masked_sra);
+
+    // zero flag - high if all bits of S are 0
+    nor g_zero(Zero, S[0], S[1], S[2], S[3],
+                     S[4], S[5], S[6], S[7],
+                     S[8], S[9], S[10], S[11],
+                     S[12], S[13], S[14], S[15]);
+endmodule
+
+module opcode_decoder(
+    input wire [3:0] ALU_ctrl,
+    output wire en_sub, en_add, en_or, en_and,
+    output wire en_dec, en_inc, en_inv, en_sll,
+    output wire en_lte, en_srl, en_sla, en_sra
+);
+    wire not0, not1, not2, not3;
+    not g0(not0, ALU_ctrl[0]);
+    not g1(not1, ALU_ctrl[1]);
+    not g2(not2, ALU_ctrl[2]);
+    not g3(not3, ALU_ctrl[3]);
+
+    // 0000 subtract
+    and g_sub(en_sub, not3, not2, not1, not0);
+    // 0001 add
+    and g_add(en_add, not3, not2, not1, ALU_ctrl[0]);
+    // 0010 or
+    and g_or(en_or, not3, not2, ALU_ctrl[1], not0);
+    // 0011 and
+    and g_and(en_and, not3, not2, ALU_ctrl[1], ALU_ctrl[0]);
+    // 0100 decrement
+    and g_dec(en_dec, not3, ALU_ctrl[2], not1, not0);
+    // 0101 increment
+    and g_inc(en_inc, not3, ALU_ctrl[2], not1, ALU_ctrl[0]);
+    // 0110 inverse
+    and g_inv(en_inv, not3, ALU_ctrl[2], ALU_ctrl[1], not0);
+    // 1000 logical shift left
+    and g_sll(en_sll, ALU_ctrl[3], not2, not1, not0);
+    // 1001 set less than equal
+    and g_lte(en_lte, ALU_ctrl[3], not2, not1, ALU_ctrl[0]);
+    // 1010 logical shift right
+    and g_srl(en_srl, ALU_ctrl[3], not2, ALU_ctrl[1], not0);
+    // 1100 arithmetic shift left
+    and g_sla(en_sla, ALU_ctrl[3], ALU_ctrl[2], not1, not0);
+    // 1110 arithmetic shift right
+    and g_sra(en_sra, ALU_ctrl[3], ALU_ctrl[2], ALU_ctrl[1], not0);
+endmodule
+
+// 1-bit full adder, sum = A xor B xor cin, carry = majority
+module Adder(
+    input wire A,
+    input wire B,
+    input wire cin,
+    output wire sum,
+    output wire cout
+);  
+    wire axorb;
+    wire ab;
+    wire cab;
+
+// Addition Gates
+// sum is just all three bits xored together
+    xor g1(axorb, A, B);
+    xor g2(sum, axorb, cin);
+
+// Carry Logic
+//high if any two or more inputs are high
+    and g3(ab, A, B);
+    and g4(cab, axorb, cin);
+    or g5(cout, ab, cab);
+
+endmodule    
+
+// chain 16 full adders, carry ripples left to right
+module ripple_16bit_add(
+    input wire [15:0] A,
+    input wire [15:0] B,
+    input wire cin,
+    output wire [15:0] sum,
+    output wire cout
+);
+    wire [14:0] carry; // internal carries between adders, we dont need the last one since it goes to cout
+    Adder fa0(A[0], B[0], cin, sum[0], carry[0]);
+    Adder fa1(A[1], B[1], carry[0], sum[1], carry[1]);
+    Adder fa2(A[2], B[2], carry[1], sum[2], carry[2]);
+    Adder fa3(A[3], B[3], carry[2], sum[3], carry[3]);
+    Adder fa4(A[4], B[4], carry[3], sum[4], carry[4]);    
+    Adder fa5(A[5], B[5], carry[4], sum[5], carry[5]);
+    Adder fa6(A[6], B[6], carry[5], sum[6], carry[6]);
+    Adder fa7(A[7], B[7], carry[6], sum[7], carry[7]);    
+    Adder fa8(A[8], B[8], carry[7], sum[8], carry[8]);
+    Adder fa9(A[9], B[9], carry[8], sum[9], carry[9]);
+    Adder fa10(A[10], B[10], carry[9], sum[10], carry[10]);
+    Adder fa11(A[11], B[11], carry[10], sum[11], carry[11]);
+    Adder fa12(A[12], B[12], carry[11], sum[12], carry[12]);
+    Adder fa13(A[13], B[13], carry[12], sum[13], carry[13]);
+    Adder fa14(A[14], B[14], carry[13], sum[14], carry[14]);
+    Adder fa15(A[15], B[15], carry[14], sum[15], cout);            
+endmodule
+
+// flip every bit
+module bitwise_NOT(
+    input wire [15:0] A,
+    output wire [15:0] Y
+);
+    not g[15:0](Y,A); //array of 16 not gates, one per bit
+endmodule
+
+// A - B = A + ~B + 1
+// overflow if signs of A and B differ and result sign is wrong
+module subtract_16bit(
+    input wire [15:0] A,
+    input wire [15:0] B,
+    output wire [15:0] sum,
+    output wire overflow
+);
+    wire cout;
+    wire [15:0] Binv;
+    wire case1; //overflow detection nonsense
+    wire case2;
+    wire notA15, notB15, notS15;
+
+    // flip B then add with cin=1 to complete two's complement
+    bitwise_NOT invertB(B, Binv);
+    ripple_16bit_add adder(A, Binv, 1'b1, sum, cout);
+    
+    // need inverted sign bits to feed into AND gates
+    not not1(notA15, A[15]);
+    not not2(notB15, B[15]);
+    not not3(notS15, sum[15]);
+
+    // pos - neg = neg (wrong)
+    and overflow1(case1, notA15, B[15], sum[15]);
+    // neg - pos = pos (wrong)
+    and overflow2(case2, A[15], notB15, notS15);
+    or overflow3(overflow, case1, case2);
+endmodule
+
+// A + B, cin = 0
+// overflow if both inputs same sign but result flips sign
+module add_16bit(
+    input wire [15:0] A,
+    input wire [15:0] B,
+    output wire [15:0] sum,
+    output wire overflow
+    );
+    wire cout;
+    wire case1; //overflow detection nonsense
+    wire case2;
+    wire notA15, notB15, notS15;
+            
+    ripple_16bit_add adder(A, B, 1'b0, sum, cout);
+    
+    // need inverted sign bits to feed into AND gates
+    not not1(notA15, A[15]);
+    not not2(notB15, B[15]);
+    not not3(notS15, sum[15]);
+    
+    // pos + pos = neg (wrong)
+    and overflow1(case1, notA15, notB15, sum[15]);
+    // neg + neg = pos (wrong)
+    and overflow2(case2, A[15], B[15], notS15);
+    or overflow3(overflow, case1, case2);
+    endmodule
+
+// A - 1 = A + 0xFFFF + 0 (0xFFFF is -1 in signed)
+// overflow only if A was INT_MIN and flips to positive
+module decrement(
+    input wire [15:0] A,
+    output wire [15:0] sum,
+    output wire overflow
+    );
+    wire cout;
+    
+     // decrementing is the same as adding by the max
+    // ex: A + FFFF (which is -1)
+    wire notA15, notS15;
+    wire case1, case2;
+
+    // ^
+    ripple_16bit_add adder(A, 16'hFFFF, 1'b0, sum, cout);
+
+    // Overflow only when A = INT_MIN and result flips positive
+    not g_na(notA15, A[15]);
+    not g_ns(notS15, sum[15]);
+    // neg -> positive = underflow
+    and g_ov(overflow, A[15], notS15);
+endmodule
+
+// A + 1 = A + 0 + cin=1
+// overflow only if A was INT_MAX then flips to negative
+module increment(
+    input wire [15:0] A,
+    output wire [15:0] sum,
+    output wire overflow
+    
+    );
+    wire cout;
+    wire notA15, notS15;
+
+    // A + 0 + 1 = A + 1
+    // cin=1 does the +1, B is just 0
+    ripple_16bit_add adder(A, 16'b0, 1'b1, sum, cout);
+
+    // Overflow only when A = INT_MAX (0111...1) and result flips negative
+    not g_na(notA15, A[15]);
+    // was positive, now negative = overflow
+    and g_ov(overflow, notA15, sum[15]);
+endmodule
+
+// two's complement: ~A + 1
+// overflow only when A = INT_MIN (0x8000), -INT_MIN can't be represented
+module inverse(
+    input wire [15:0] A,
+    output wire [15:0] inverted,
+    output wire overflow
+);
+    wire cout;
+    wire [15:0] not_A;
+    // need the inverted versions of each bit to check if they are 0
+    wire notA0, notA1, notA2, notA3, 
+        notA4, notA5, notA6, notA7,
+        notA8, notA9, notA10, notA11,
+        notA12, notA13, notA14;
+    wire isINT_MIN;
+    wire unused_ov; // increment's overflow, ignored
+
+    // flip all bits of A
+    bitwise_NOT upside_down(A, not_A);
+    // then add 1 to get two's complement
+    ripple_16bit_add adder(not_A, 16'b0, 1'b1, inverted, cout);
+
+    // invert bits A[14:0] so we can AND them - we want to check they are all 0
+    // check if A is exactly 1000000000000000
+    not g0(notA0, A[0]);
+    not g1(notA1, A[1]);
+    not g2(notA2, A[2]);
+    not g3(notA3, A[3]);
+    not g4(notA4, A[4]);
+    not g5(notA5, A[5]);
+    not g6(notA6, A[6]);
+    not g7(notA7, A[7]);
+    not g8(notA8, A[8]);
+    not g9(notA9, A[9]);
+    not g10(notA10, A[10]);
+    not g11(notA11, A[11]);
+    not g12(notA12, A[12]);
+    not g13(notA13, A[13]);
+    not g14(notA14, A[14]);
+    
+    // AND all 16 bits together - only high if A is exactly 1000000000000000
+    // A[15] must be 1 just an fyi
+    and g_intmin(isINT_MIN, A[15],  notA14, notA13, notA12, notA11,
+                 notA10, notA9,  notA8,  notA7,  notA6,
+                 notA5,  notA4,  notA3,  notA2,  notA1, notA0);
+     // just pass isINT_MIN to overflow, buf because we cant use assign
+    buf g_ov(overflow, isINT_MIN);
+endmodule
+
+
+// reverse bit order of A so we can reuse barrel for right shifts
+// A[0] <-> A[15], A[1] <-> A[14] etc. just rewiring, no logic
+module bit_reverse(
+    input wire [15:0] A,
+    output wire [15:0] Y
+);
+    buf g0(Y[0], A[15]);
+    buf g1(Y[1], A[14]);
+    buf g2(Y[2], A[13]);
+    buf g3(Y[3], A[12]);
+    buf g4(Y[4], A[11]);
+    buf g5(Y[5], A[10]);
+    buf g6(Y[6], A[9]);
+    buf g7(Y[7], A[8]);
+    buf g8(Y[8], A[7]);
+    buf g9(Y[9], A[6]);
+    buf g10(Y[10], A[5]);
+    buf g11(Y[11], A[4]);
+    buf g12(Y[12], A[3]);
+    buf g13(Y[13], A[2]);
+    buf g14(Y[14], A[1]);
+    buf g15(Y[15], A[0]);
+endmodule
+
+// mask where bit i = 1 if i >= K, 0 if i < K
+// used to zero out wrapped bits after barrel rotation
+// ex: K=3 -> 1111111111111000
+module shift_mask(
+    input wire [3:0] K,
+    output wire [15:0] mask
+);
+    wire notK0, notK1, notK2, notK3;
+    not g_nk0(notK0, K[0]);
+    not g_nk1(notK1, K[1]);
+    not g_nk2(notK2, K[2]);
+    not g_nk3(notK3, K[3]);
+
+    // k_eq[i] = 1 if K == i
+    wire k_eq0, k_eq1, k_eq2,  k_eq3,
+         k_eq4, k_eq5, k_eq6,  k_eq7,
+         k_eq8, k_eq9, k_eq10, k_eq11,
+         k_eq12,k_eq13,k_eq14, k_eq15;
+
+    // K==0: all bits 0
+    and g_eq0(k_eq0, notK3, notK2, notK1, notK0);
+    // K==1: 0001
+    and g_eq1(k_eq1, notK3, notK2, notK1, K[0]);
+    // K==2: 0010
+    and g_eq2(k_eq2, notK3, notK2, K[1], notK0);
+    // K==3: 0011
+    and g_eq3(k_eq3, notK3, notK2, K[1], K[0]);
+    // K==4: 0100
+    and g_eq4(k_eq4, notK3, K[2], notK1, notK0);
+    // K==5: 0101
+    and g_eq5(k_eq5, notK3, K[2], notK1, K[0]);
+    // K==6: 0110
+    and g_eq6(k_eq6, notK3, K[2], K[1], notK0);
+    // K==7: 0111
+    and g_eq7(k_eq7, notK3, K[2], K[1], K[0]);
+    // K==8: 1000
+    and g_eq8(k_eq8, K[3], notK2, notK1, notK0);
+    // K==9: 1001
+    and g_eq9(k_eq9, K[3], notK2, notK1, K[0]);
+    // K==10: 1010
+    and g_eq10(k_eq10, K[3], notK2, K[1], notK0);
+    // K==11: 1011
+    and g_eq11(k_eq11, K[3], notK2, K[1], K[0]);
+    // K==12: 1100
+    and g_eq12(k_eq12, K[3], K[2], notK1, notK0);
+    // K==13: 1101
+    and g_eq13(k_eq13, K[3], K[2], notK1, K[0]);
+    // K==14: 1110
+    and g_eq14(k_eq14, K[3], K[2], K[1], notK0);
+    // K==15: 1111
+    and g_eq15(k_eq15, K[3], K[2], K[1], K[0]);
+
+    // mask[i] = 1 if K <= i, chain cumulatively
+    buf g_m0(mask[0], k_eq0);
+    or g_m1 (mask[1], mask[0], k_eq1);
+    or g_m2 (mask[2], mask[1], k_eq2);
+    or g_m3 (mask[3], mask[2], k_eq3);
+    or g_m4 (mask[4], mask[3], k_eq4);
+    or g_m5 (mask[5], mask[4], k_eq5);
+    or g_m6 (mask[6], mask[5], k_eq6);
+    or g_m7 (mask[7], mask[6], k_eq7);
+    or g_m8 (mask[8], mask[7], k_eq8);
+    or g_m9 (mask[9], mask[8], k_eq9);
+    or g_m10(mask[10], mask[9], k_eq10);
+    or g_m11(mask[11], mask[10], k_eq11);
+    or g_m12(mask[12], mask[11], k_eq12);
+    or g_m13(mask[13], mask[12], k_eq13);
+    or g_m14(mask[14], mask[13], k_eq14);
+    or g_m15(mask[15], mask[14], k_eq15);
+endmodule
+
+// same as shift_mask but flipped - bit i = 1 if i < (16-K)
+// used for right shifts to zero out the top K bits
+// mask for right shift - bit i = 1 if i < (16-K), zeros the top K bits
+// K=1 -> 0111111111111111, K=4 -> 0000111111111111
+module shift_mask_right(
+    input  wire [3:0] K,
+    output wire [15:0] mask
+);
+    wire notK0, notK1, notK2, notK3;
+    not g_nk0(notK0, K[0]);
+    not g_nk1(notK1, K[1]);
+    not g_nk2(notK2, K[2]);
+    not g_nk3(notK3, K[3]);
+
+    wire k_eq0, k_eq1, k_eq2, k_eq3,
+         k_eq4, k_eq5, k_eq6, k_eq7,
+         k_eq8, k_eq9, k_eq10, k_eq11,
+         k_eq12,k_eq13,k_eq14, k_eq15;
+
+    and g_eq0(k_eq0, notK3, notK2, notK1, notK0);
+    and g_eq1(k_eq1, notK3, notK2, notK1, K[0]);
+    and g_eq2(k_eq2, notK3, notK2, K[1], notK0);
+    and g_eq3(k_eq3, notK3, notK2, K[1], K[0]);
+    and g_eq4(k_eq4, notK3, K[2], notK1, notK0);
+    and g_eq5(k_eq5, notK3, K[2], notK1, K[0]);
+    and g_eq6(k_eq6, notK3, K[2], K[1], notK0);
+    and g_eq7(k_eq7, notK3, K[2], K[1], K[0]);
+    and g_eq8(k_eq8, K[3], notK2, notK1, notK0);
+    and g_eq9(k_eq9, K[3], notK2, notK1, K[0]);
+    and g_eq10(k_eq10, K[3], notK2, K[1], notK0);
+    and g_eq11(k_eq11, K[3], notK2, K[1], K[0]);
+    and g_eq12(k_eq12, K[3], K[2], notK1, notK0);
+    and g_eq13(k_eq13, K[3], K[2], notK1, K[0]);
+    and g_eq14(k_eq14, K[3], K[2], K[1], notK0);
+    and g_eq15(k_eq15, K[3], K[2], K[1], K[0]);
+
+    // mask[15] = 1 only if K=0 (nothing zeroed)
+    // mask[14] = 1 if K<=1
+    // mask[i]  = 1 if K <= (15-i)
+    // build from top down this time
+    buf g_m15(mask[15], k_eq0);
+    or g_m14(mask[14], mask[15], k_eq1);
+    or g_m13(mask[13], mask[14], k_eq2);
+    or g_m12(mask[12], mask[13], k_eq3);
+    or g_m11(mask[11], mask[12], k_eq4);
+    or g_m10(mask[10], mask[11], k_eq5);
+    or g_m9(mask[9], mask[10], k_eq6);
+    or g_m8(mask[8], mask[9], k_eq7);
+    or g_m7(mask[7], mask[8], k_eq8);
+    or g_m6(mask[6], mask[7], k_eq9);
+    or g_m5(mask[5], mask[6], k_eq10);
+    or g_m4(mask[4], mask[5], k_eq11);
+    or g_m3(mask[3], mask[4], k_eq12);
+    or g_m2(mask[2], mask[3], k_eq13);
+    or g_m1(mask[1], mask[2], k_eq14);
+    or g_m0(mask[0], mask[1], k_eq15);
+endmodule
+
+// shift left logical by K bits, B[3:0] is shift amount
+// rotate left then zero out wrapped bottom K bits
+// shift left logical by K bits
+// reverse A, rotate right (barrel), reverse output, mask bottom K bits to 0
+module shift_left_logical(
+    input wire [15:0] A,
+    input wire [15:0] B,
+    output wire [15:0] sum,
+    output wire overflow
+);
+    supply0 GND;
+    wire [15:0] A_rev;
+    wire [15:0] rotated;
+    wire [15:0] out_rev;
+    wire [15:0] mask;
+
+    bit_reverse rev_in(.A(A), .Y(A_rev));
+    barrel b(.A(A_rev), .B(B[3:0]), .Y(rotated));
+    bit_reverse rev_out(.A(rotated), .Y(out_rev));
+    shift_mask sm(.K(B[3:0]), .mask(mask));
+    and g0(sum[0], out_rev[0], mask[0]);
+    and g1(sum[1], out_rev[1], mask[1]);
+    and g2(sum[2], out_rev[2], mask[2]);
+    and g3(sum[3], out_rev[3], mask[3]);
+    and g4(sum[4], out_rev[4], mask[4]);
+    and g5(sum[5], out_rev[5], mask[5]);
+    and g6(sum[6], out_rev[6], mask[6]);
+    and g7(sum[7], out_rev[7], mask[7]);
+    and g8(sum[8], out_rev[8], mask[8]);
+    and g9(sum[9], out_rev[9], mask[9]);
+    and g10(sum[10], out_rev[10], mask[10]);
+    and g11(sum[11], out_rev[11], mask[11]);
+    and g12(sum[12], out_rev[12], mask[12]);
+    and g13(sum[13], out_rev[13], mask[13]);
+    and g14(sum[14], out_rev[14], mask[14]);
+    and g15(sum[15], out_rev[15], mask[15]);
+
+    // no overflow for logical shifts
+    buf g_ov(overflow, GND);
+endmodule
+
+// shift left arithmetic by K bits, same as logical but checks sign change
+module shift_left_arithmetic(
+    input wire [15:0] A,
+    input wire [15:0] B,
+    output wire [15:0] sum,
+    output wire overflow
+);
+    wire [15:0] A_rev;
+    wire [15:0] rotated;
+    wire [15:0] out_rev;
+    wire [15:0] mask;
+    wire sign_before, sign_after;
+
+    bit_reverse rev_in(.A(A), .Y(A_rev));
+    barrel b(.A(A_rev), .B(B[3:0]), .Y(rotated));
+    bit_reverse rev_out(.A(rotated), .Y(out_rev));
+    shift_mask sm(.K(B[3:0]), .mask(mask));
+    and g0(sum[0], out_rev[0], mask[0]);
+    and g1(sum[1], out_rev[1], mask[1]);
+    and g2(sum[2], out_rev[2], mask[2]);
+    and g3(sum[3], out_rev[3], mask[3]);
+    and g4(sum[4], out_rev[4], mask[4]);
+    and g5(sum[5], out_rev[5], mask[5]);
+    and g6(sum[6], out_rev[6], mask[6]);
+    and g7(sum[7], out_rev[7], mask[7]);
+    and g8(sum[8], out_rev[8], mask[8]);
+    and g9(sum[9], out_rev[9], mask[9]);
+    and g10(sum[10], out_rev[10], mask[10]);
+    and g11(sum[11], out_rev[11], mask[11]);
+    and g12(sum[12], out_rev[12], mask[12]);
+    and g13(sum[13], out_rev[13], mask[13]);
+    and g14(sum[14], out_rev[14], mask[14]);
+    and g15(sum[15], out_rev[15], mask[15]);
+
+    // overflow if sign bit changed
+    buf g_sb(sign_before, A[15]);
+    buf g_sa(sign_after, sum[15]);
+    xor g_ov(overflow, sign_before, sign_after);
+endmodule
+
+// shift right logical by K bits
+// barrel directly (it rotates right), mask top K bits to 0
+module shift_right_logical(
+    input wire [15:0] A,
+    input wire [15:0] B,
+    output wire [15:0] sum,
+    output wire overflow
+);
+    supply0 GND;
+    wire [15:0] rotated;
+    wire [15:0] mask;
+
+    barrel b(.A(A), .B(B[3:0]), .Y(rotated));
+    shift_mask_right smr(.K(B[3:0]), .mask(mask));
+    and g0(sum[0], rotated[0], mask[0]);
+    and g1(sum[1], rotated[1], mask[1]);
+    and g2(sum[2], rotated[2], mask[2]);
+    and g3(sum[3], rotated[3], mask[3]);
+    and g4(sum[4], rotated[4], mask[4]);
+    and g5(sum[5], rotated[5], mask[5]);
+    and g6(sum[6], rotated[6], mask[6]);
+    and g7(sum[7], rotated[7], mask[7]);
+    and g8(sum[8], rotated[8], mask[8]);
+    and g9(sum[9], rotated[9], mask[9]);
+    and g10(sum[10], rotated[10], mask[10]);
+    and g11(sum[11], rotated[11], mask[11]);
+    and g12(sum[12], rotated[12], mask[12]);
+    and g13(sum[13], rotated[13], mask[13]);
+    and g14(sum[14], rotated[14], mask[14]);
+    and g15(sum[15], rotated[15], mask[15]);
+
+    // no overflow for logical shifts
+    buf g_ov(overflow, GND);
+endmodule
+
+// shift right arithmetic by K bits
+// barrel directly, mask top K bits, fill them with sign bit
+module shift_right_arithmetic(
+    input wire [15:0] A,
+    input wire [15:0] B,
+    output wire [15:0] sum,
+    output wire overflow
+);
+    wire [15:0] rotated;
+    wire [15:0] mask;
+    wire [15:0] sign_fill;
+    wire [15:0] masked;
+    wire sign_bit;
+
+    barrel b(.A(A), .B(B[3:0]), .Y(rotated));
+
+    buf g_sb(sign_bit, A[15]);
+
+    shift_mask_right smr(.K(B[3:0]), .mask(mask));
+    and ga0(masked[0], rotated[0], mask[0]);
+    and ga1(masked[1], rotated[1], mask[1]);
+    and ga2(masked[2], rotated[2], mask[2]);
+    and ga3(masked[3], rotated[3], mask[3]);
+    and ga4(masked[4], rotated[4], mask[4]);
+    and ga5(masked[5], rotated[5], mask[5]);
+    and ga6(masked[6], rotated[6], mask[6]);
+    and ga7(masked[7], rotated[7], mask[7]);
+    and ga8(masked[8], rotated[8], mask[8]);
+    and ga9(masked[9], rotated[9], mask[9]);
+    and ga10(masked[10], rotated[10], mask[10]);
+    and ga11(masked[11], rotated[11], mask[11]);
+    and ga12(masked[12], rotated[12], mask[12]);
+    and ga13(masked[13], rotated[13], mask[13]);
+    and ga14(masked[14], rotated[14], mask[14]);
+    and ga15(masked[15], rotated[15], mask[15]);
+
+    // fill top K bits with sign bit
+    wire notmask0,  notmask1,  notmask2,  notmask3,
+         notmask4,  notmask5,  notmask6,  notmask7,
+         notmask8,  notmask9,  notmask10, notmask11,
+         notmask12, notmask13, notmask14, notmask15;
+    not gn0(notmask0, mask[0]);
+    not gn1(notmask1, mask[1]);
+    not gn2(notmask2, mask[2]);
+    not gn3(notmask3, mask[3]);
+    not gn4(notmask4, mask[4]);
+    not gn5(notmask5, mask[5]);
+    not gn6(notmask6, mask[6]);
+    not gn7(notmask7, mask[7]);
+    not gn8(notmask8, mask[8]);
+    not gn9(notmask9, mask[9]);
+    not gn10(notmask10, mask[10]);
+    not gn11(notmask11, mask[11]);
+    not gn12(notmask12, mask[12]);
+    not gn13(notmask13, mask[13]);
+    not gn14(notmask14, mask[14]);
+    not gn15(notmask15, mask[15]);
+
+    and gs0(sign_fill[0], sign_bit, notmask0);
+    and gs1(sign_fill[1], sign_bit, notmask1);
+    and gs2(sign_fill[2], sign_bit, notmask2);
+    and gs3(sign_fill[3], sign_bit, notmask3);
+    and gs4(sign_fill[4], sign_bit, notmask4);
+    and gs5(sign_fill[5], sign_bit, notmask5);
+    and gs6(sign_fill[6], sign_bit, notmask6);
+    and gs7(sign_fill[7], sign_bit, notmask7);
+    and gs8(sign_fill[8], sign_bit, notmask8);
+    and gs9(sign_fill[9], sign_bit, notmask9);
+    and gs10(sign_fill[10], sign_bit, notmask10);
+    and gs11(sign_fill[11], sign_bit, notmask11);
+    and gs12(sign_fill[12], sign_bit, notmask12);
+    and gs13(sign_fill[13], sign_bit, notmask13);
+    and gs14(sign_fill[14], sign_bit, notmask14);
+    and gs15(sign_fill[15], sign_bit, notmask15);
+
+    or go0(sum[0], masked[0], sign_fill[0]);
+    or go1(sum[1], masked[1], sign_fill[1]);
+    or go2(sum[2], masked[2], sign_fill[2]);
+    or go3(sum[3], masked[3], sign_fill[3]);
+    or go4(sum[4], masked[4], sign_fill[4]);
+    or go5(sum[5], masked[5], sign_fill[5]);
+    or go6(sum[6], masked[6], sign_fill[6]);
+    or go7(sum[7], masked[7], sign_fill[7]);
+    or go8(sum[8], masked[8], sign_fill[8]);
+    or go9(sum[9], masked[9], sign_fill[9]);
+    or go10(sum[10], masked[10], sign_fill[10]);
+    or go11(sum[11], masked[11], sign_fill[11]);
+    or go12(sum[12], masked[12], sign_fill[12]);
+    or go13(sum[13], masked[13], sign_fill[13]);
+    or go14(sum[14], masked[14], sign_fill[14]);
+    or go15(sum[15], masked[15], sign_fill[15]);
+
+    // overflow if LSB was 1, that means we dropped a 1 bit
+    buf g_ov(overflow, A[0]);
+endmodule
+
+// bitwise OR, just or each bit pair together, no overflow
+module bitwise_OR(
+    input wire [15:0] A,
+    input wire [15:0] B,
+    output wire [15:0] sum,
+    output wire  overflow
+);
+    supply0 GND; // for tying overflow to 0
+
+    // one or gate per bit, simple
+    or g0(sum[0], A[0], B[0]);
+    or g1(sum[1], A[1], B[1]);
+    or g2(sum[2], A[2], B[2]);
+    or g3(sum[3], A[3], B[3]);
+    or g4(sum[4], A[4], B[4]);
+    or g5(sum[5], A[5], B[5]);
+    or g6(sum[6], A[6], B[6]);
+    or g7(sum[7], A[7], B[7]);
+    or g8(sum[8], A[8], B[8]);
+    or g9(sum[9], A[9], B[9]);
+    or g10(sum[10], A[10], B[10]);
+    or g11(sum[11], A[11], B[11]);
+    or g12(sum[12], A[12], B[12]);
+    or g13(sum[13], A[13], B[13]);
+    or g14(sum[14], A[14], B[14]);
+    or g15(sum[15], A[15], B[15]);
+
+    // no overflow for bitwise ops
+    buf g_ov(overflow, GND);
+endmodule
+
+// bitwise AND, just and each bit pair together, no overflow
+module bitwise_AND(
+    input wire [15:0] A,
+    input wire [15:0] B,
+    output wire [15:0] sum,
+    output wire overflow
+);
+    supply0 GND;
+
+    // one and gate per bit, same idea as OR
+    and g0(sum[0], A[0], B[0]);
+    and g1(sum[1], A[1], B[1]);
+    and g2(sum[2], A[2], B[2]);
+    and g3(sum[3], A[3], B[3]);
+    and g4(sum[4], A[4], B[4]);
+    and g5(sum[5], A[5], B[5]);
+    and g6(sum[6], A[6], B[6]);
+    and g7(sum[7], A[7], B[7]);
+    and g8(sum[8], A[8], B[8]);
+    and g9(sum[9], A[9], B[9]);
+    and g10(sum[10], A[10], B[10]);
+    and g11(sum[11], A[11], B[11]);
+    and g12(sum[12], A[12], B[12]);
+    and g13(sum[13], A[13], B[13]);
+    and g14(sum[14], A[14], B[14]);
+    and g15(sum[15], A[15], B[15]);
+
+    // no overflow for bitwise ops
+    buf g_ov(overflow, GND);
+endmodule
+
+// A <= B, output 1 if true, 0 if false
+// do A - B, check if result is negative or zero
+module set_less_than_equal(
+    input wire [15:0] A,
+    input wire [15:0] B,
+    output wire [15:0] sum,
+    output wire overflow
+);
+    supply0 GND;
+    supply1 VDD;
+
+    wire [15:0] diff;
+    wire sub_ov;
+    wire negative;
+    wire corrected_negative; // sign bit XOR overflow fixes the comparison
+    wire zero;
+    wire lte;
+
+    subtract_16bit sub(A, B, diff, sub_ov);
+
+    buf g_neg(negative, diff[15]);
+
+    // if overflow happened, flip the sign interpretation
+    xor g_cor(corrected_negative, negative, sub_ov);
+
+    nor g_zero(zero, diff[0], diff[1], diff[2], diff[3],
+                     diff[4], diff[5], diff[6], diff[7],
+                     diff[8], diff[9], diff[10], diff[11],
+                     diff[12], diff[13], diff[14], diff[15]);
+
+    // A <= B if corrected result was negative OR zero
+    or g_lte(lte, corrected_negative, zero);
+
+    buf g_s0(sum[0], lte);
+    buf g_s1(sum[1], GND);
+    buf g_s2(sum[2], GND);
+    buf g_s3(sum[3], GND);
+    buf g_s4(sum[4], GND);
+    buf g_s5(sum[5], GND);
+    buf g_s6(sum[6], GND);
+    buf g_s7(sum[7], GND);
+    buf g_s8(sum[8], GND);
+    buf g_s9(sum[9], GND);
+    buf g_s10(sum[10], GND);
+    buf g_s11(sum[11], GND);
+    buf g_s12(sum[12], GND);
+    buf g_s13(sum[13], GND);
+    buf g_s14(sum[14], GND);
+    buf g_s15(sum[15], GND);
+    buf g_ov(overflow, GND);
+endmodule
+
+module mux2to1 (
+    input a, 
+    input b, 
+    input sel, 
+    output out
+    );
+    wire sel_n; 
+    wire a_and, b_and; 
+    
+    not (sel_n, sel); 
+    and (a_and, a, sel_n); 
+    and (b_and, b, sel); 
+    or (out, a_and, b_and);
+  endmodule 
+
+module mux16to1 (
+        input  [15:0] in,
+        input  [3:0]  sel,
+        output out
+    );
+    
+        wire [7:0] level1;
+        wire [3:0] level2;
+        wire [1:0] level3;
+    
+        // Level 1
+        mux2to1 m0 (.a(in[0]), .b(in[1]), .sel(sel[0]), .out(level1[0]));
+        mux2to1 m1 (.a(in[2]), .b(in[3]), .sel(sel[0]), .out(level1[1]));
+        mux2to1 m2 (.a(in[4]), .b(in[5]), .sel(sel[0]), .out(level1[2]));
+        mux2to1 m3 (.a(in[6]), .b(in[7]), .sel(sel[0]), .out(level1[3]));
+        mux2to1 m4 (.a(in[8]), .b(in[9]), .sel(sel[0]), .out(level1[4]));
+        mux2to1 m5 (.a(in[10]), .b(in[11]), .sel(sel[0]), .out(level1[5]));
+        mux2to1 m6 (.a(in[12]), .b(in[13]), .sel(sel[0]), .out(level1[6]));
+        mux2to1 m7 (.a(in[14]), .b(in[15]), .sel(sel[0]), .out(level1[7]));
+    
+        // Level 2
+        mux2to1 m8 (.a(level1[0]), .b(level1[1]), .sel(sel[1]), .out(level2[0]));
+        mux2to1 m9 (.a(level1[2]), .b(level1[3]), .sel(sel[1]), .out(level2[1]));
+        mux2to1 m10 (.a(level1[4]), .b(level1[5]), .sel(sel[1]), .out(level2[2]));
+        mux2to1 m11 (.a(level1[6]), .b(level1[7]), .sel(sel[1]), .out(level2[3]));
+    
+        // Level 3
+        mux2to1 m12 (.a(level2[0]), .b(level2[1]), .sel(sel[2]), .out(level3[0]));
+        mux2to1 m13 (.a(level2[2]), .b(level2[3]), .sel(sel[2]), .out(level3[1]));
+    
+        // Level 4
+        mux2to1 m14 (.a(level3[0]), .b(level3[1]), .sel(sel[3]), .out(out));
+    
+    endmodule
+    
+module barrel(
+    input [15:0] A,
+    input [3:0]  B,
+    output [15:0] Y
+);
+
+    // Mux 0: no rotation
+    mux16to1 m0  (.in({A[15], A[14], A[13], A[12], A[11], A[10], A[9], A[8],
+                   A[7],  A[6],  A[5],  A[4],  A[3],  A[2],  A[1], A[0]}),
+                   .sel(B), .out(Y[0]));
+
+    // Mux 1: rotate left by 1
+    mux16to1 m1  (.in({A[0], A[15], A[14], A[13], A[12], A[11], A[10], A[9],
+                   A[8], A[7],  A[6],  A[5],  A[4],  A[3],  A[2], A[1]}),
+                   .sel(B), .out(Y[1]));
+
+    // Mux 2: rotate left by 2
+    mux16to1 m2  (.in({A[1], A[0], A[15], A[14], A[13], A[12], A[11], A[10],
+                   A[9], A[8], A[7],  A[6],  A[5],  A[4],  A[3], A[2]}),
+                  .sel(B), .out(Y[2]));
+
+    // Mux 3
+    mux16to1 m3  (.in({A[2], A[1], A[0], A[15], A[14], A[13], A[12], A[11],
+                  A[10], A[9], A[8], A[7], A[6], A[5], A[4], A[3]}),
+                  .sel(B), .out(Y[3]));
+
+    // Mux 4
+    mux16to1 m4  (.in({A[3], A[2], A[1], A[0], A[15], A[14], A[13], A[12],
+                  A[11], A[10], A[9], A[8], A[7], A[6], A[5], A[4]}),
+                  .sel(B), .out(Y[4]));
+
+    // Mux 5
+    mux16to1 m5  (.in({A[4], A[3], A[2], A[1], A[0], A[15], A[14], A[13],
+                  A[12], A[11], A[10], A[9], A[8], A[7], A[6], A[5]}),
+                  .sel(B), .out(Y[5]));
+
+    // Mux 6
+    mux16to1 m6  (.in({A[5], A[4], A[3], A[2], A[1], A[0], A[15], A[14],
+                  A[13], A[12], A[11], A[10], A[9], A[8], A[7], A[6]}),
+                  .sel(B), .out(Y[6]));
+
+    // Mux 7
+    mux16to1 m7  (.in({A[6], A[5], A[4], A[3], A[2], A[1], A[0], A[15],
+                  A[14], A[13], A[12], A[11], A[10], A[9], A[8], A[7]}),
+                  .sel(B), .out(Y[7]));
+
+    // Mux 8
+    mux16to1 m8  (.in({A[7], A[6], A[5], A[4], A[3], A[2], A[1], A[0],
+                  A[15], A[14], A[13], A[12], A[11], A[10], A[9], A[8]}),
+                  .sel(B), .out(Y[8]));
+
+    // Mux 9
+    mux16to1 m9  (.in({A[8], A[7], A[6], A[5], A[4], A[3], A[2], A[1],
+                  A[0], A[15], A[14], A[13], A[12], A[11], A[10], A[9]}),
+                  .sel(B), .out(Y[9]));
+
+    // Mux 10
+    mux16to1 m10 (.in({A[9], A[8], A[7], A[6], A[5], A[4], A[3], A[2],
+                  A[1], A[0], A[15], A[14], A[13], A[12], A[11], A[10]}),
+                  .sel(B), .out(Y[10]));
+
+    // Mux 11
+    mux16to1 m11 (.in({A[10], A[9], A[8], A[7], A[6], A[5], A[4], A[3],
+                  A[2], A[1], A[0], A[15], A[14], A[13], A[12], A[11]}),
+                  .sel(B), .out(Y[11]));
+
+    // Mux 12
+    mux16to1 m12 (.in({A[11], A[10], A[9], A[8], A[7], A[6], A[5], A[4],
+                  A[3], A[2], A[1], A[0], A[15], A[14], A[13], A[12]}),
+                  .sel(B), .out(Y[12]));
+
+    // Mux 13
+    mux16to1 m13 (.in({A[12], A[11], A[10], A[9], A[8], A[7], A[6], A[5],
+                  A[4], A[3], A[2], A[1], A[0], A[15], A[14], A[13]}),
+                  .sel(B), .out(Y[13]));
+
+    // Mux 14
+    mux16to1 m14 (.in({A[13], A[12], A[11], A[10], A[9], A[8], A[7], A[6],
+                  A[5], A[4], A[3], A[2], A[1], A[0], A[15], A[14]}),
+                  .sel(B), .out(Y[14]));
+
+    // Mux 15
+    mux16to1 m15 (.in({A[14], A[13], A[12], A[11], A[10], A[9], A[8], A[7],
+                  A[6], A[5], A[4], A[3], A[2], A[1], A[0], A[15]}),
+                  .sel(B), .out(Y[15]));
+
+endmodule
