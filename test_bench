@@ -1,0 +1,164 @@
+`timescale 1ns / 1ps
+
+module test_bench_alu;
+
+    reg [15:0] A;
+    reg [15:0] B;
+    reg [3:0] ALU_ctrl;
+
+    wire [15:0] S;
+    wire Overflow;
+    wire Zero;
+
+    my_ALU uut(.A(A), .B(B), .ALU_ctrl(ALU_ctrl), .S(S), .Overflow(Overflow), .Zero(Zero));
+
+    initial begin
+
+        $display("SUBTRACT (0000):");
+        ALU_ctrl = 4'b0000;
+        A = 16'd10; B = 16'd3; #10;
+        $display("10 - 3 = %0d | ov=%b zero=%b (expect 7, 0, 0)", $signed(S), Overflow, Zero);
+        A = 16'd5; B = 16'd5; #10;
+        $display("5 - 5 = %0d | ov=%b zero=%b (expect 0, 0, 1)", $signed(S), Overflow, Zero);
+        A = 16'd3; B = 16'd5; #10;
+        $display("3 - 5 = %0d | ov=%b zero=%b (expect -2, 0, 0)", $signed(S), Overflow, Zero);
+        A = 16'h7FFF; B = 16'hFFFF; #10;
+        $display("INT_MAX - (-1) = %0d | ov=%b zero=%b (expect overflow, 1, 0)", $signed(S), Overflow, Zero);
+        A = 16'h8000; B = 16'h0001; #10;
+        $display("INT_MIN - 1 = %0d | ov=%b zero=%b (expect overflow, 1, 0)", $signed(S), Overflow, Zero);
+        A = 16'd0; B = 16'd0; #10;
+        $display("0 - 0 = %0d | ov=%b zero=%b (expect 0, 0, 1)", $signed(S), Overflow, Zero);
+        A = 16'h7FFF; B = 16'h7FFF; #10;
+        $display("INT_MAX - INT_MAX = %0d | ov=%b zero=%b (expect 0, 0, 1)", $signed(S), Overflow, Zero);
+
+        $display("ADD (0001):");
+        ALU_ctrl = 4'b0001;
+        A = 16'd10; B = 16'd5; #10;
+        $display("10 + 5 = %0d | ov=%b zero=%b (expect 15, 0, 0)", $signed(S), Overflow, Zero);
+        A = 16'h7FFF; B = 16'h0001; #10;
+        $display("INT_MAX + 1 = %0d | ov=%b zero=%b (expect overflow, 1, 0)", $signed(S), Overflow, Zero);
+        A = 16'h8000; B = 16'h8000; #10;
+        $display("INT_MIN + INT_MIN = %0d | ov=%b zero=%b (expect overflow, 1, 0)", $signed(S), Overflow, Zero);
+        A = 16'hFFFF; B = 16'h0001; #10;
+        $display("-1 + 1 = %0d | ov=%b zero=%b (expect 0, 0, 1)", $signed(S), Overflow, Zero);
+        A = 16'd0; B = 16'd0; #10;
+        $display("0 + 0 = %0d | ov=%b zero=%b (expect 0, 0, 1)", $signed(S), Overflow, Zero);
+
+        $display("BITWISE OR (0010):");
+        ALU_ctrl = 4'b0010;
+        A = 16'hF0F0; B = 16'h0F0F; #10;
+        $display("F0F0 | 0F0F = %h | ov=%b zero=%b (expect FFFF, 0, 0)", S, Overflow, Zero);
+        A = 16'h0000; B = 16'h0000; #10;
+        $display("0 | 0 = %h | ov=%b zero=%b (expect 0000, 0, 1)", S, Overflow, Zero);
+        A = 16'hFFFF; B = 16'hFFFF; #10;
+        $display("FFFF | FFFF = %h | ov=%b zero=%b (expect FFFF, 0, 0)", S, Overflow, Zero);
+
+        $display("BITWISE AND (0011):");
+        ALU_ctrl = 4'b0011;
+        A = 16'hFFFF; B = 16'hF0F0; #10;
+        $display("FFFF & F0F0 = %h | ov=%b zero=%b (expect F0F0, 0, 0)", S, Overflow, Zero);
+        A = 16'hAAAA; B = 16'h5555; #10;
+        $display("AAAA & 5555 = %h | ov=%b zero=%b (expect 0000, 0, 1)", S, Overflow, Zero);
+        A = 16'hFFFF; B = 16'hFFFF; #10;
+        $display("FFFF & FFFF = %h | ov=%b zero=%b (expect FFFF, 0, 0)", S, Overflow, Zero);
+
+        $display("DECREMENT (0100):");
+        ALU_ctrl = 4'b0100;
+        A = 16'd5; B = 16'd0; #10;
+        $display("5 - 1 = %0d | ov=%b zero=%b (expect 4, 0, 0)", $signed(S), Overflow, Zero);
+        A = 16'h0001; B = 16'd0; #10;
+        $display("1 - 1 = %0d | ov=%b zero=%b (expect 0, 0, 1)", $signed(S), Overflow, Zero);
+        A = 16'h8000; B = 16'd0; #10;
+        $display("INT_MIN - 1 = %0d | ov=%b zero=%b (expect overflow, 1, 0)", $signed(S), Overflow, Zero);
+        A = 16'h7FFF; B = 16'd0; #10;
+        $display("INT_MAX - 1 = %0d | ov=%b zero=%b (expect 32766, 0, 0)", $signed(S), Overflow, Zero);
+
+        $display("INCREMENT (0101):");
+        ALU_ctrl = 4'b0101;
+        A = 16'd5; B = 16'd0; #10;
+        $display("5 + 1 = %0d | ov=%b zero=%b (expect 6, 0, 0)", $signed(S), Overflow, Zero);
+        A = 16'h7FFF; B = 16'd0; #10;
+        $display("INT_MAX + 1 = %0d | ov=%b zero=%b (expect overflow, 1, 0)", $signed(S), Overflow, Zero);
+        A = 16'hFFFF; B = 16'd0; #10;
+        $display("-1 + 1 = %0d | ov=%b zero=%b (expect 0, 0, 1)", $signed(S), Overflow, Zero);
+        A = 16'd0; B = 16'd0; #10;
+        $display("0 + 1 = %0d | ov=%b zero=%b (expect 1, 0, 0)", $signed(S), Overflow, Zero);
+
+        $display("INVERSE (0110):");
+        ALU_ctrl = 4'b0110;
+        A = 16'd5; B = 16'd0; #10;
+        $display("inverse 5 = %0d | ov=%b zero=%b (expect -5, 0, 0)", $signed(S), Overflow, Zero);
+        A = 16'hFFFB; B = 16'd0; #10;
+        $display("inverse -5 = %0d | ov=%b zero=%b (expect 5, 0, 0)", $signed(S), Overflow, Zero);
+        A = 16'h8000; B = 16'd0; #10;
+        $display("inverse INT_MIN = %0d | ov=%b zero=%b (expect overflow, 1, 0)", $signed(S), Overflow, Zero);
+        A = 16'd0; B = 16'd0; #10;
+        $display("inverse 0 = %0d | ov=%b zero=%b (expect 0, 0, 1)", $signed(S), Overflow, Zero);
+
+        $display("LOGICAL SHIFT LEFT (1000):");
+        ALU_ctrl = 4'b1000;
+        A = 16'h0001; B = 16'd1; #10;
+        $display("0001 << 1 = %h | ov=%b zero=%b (expect 0002, 0, 0)", S, Overflow, Zero);
+        A = 16'h0001; B = 16'd4; #10;
+        $display("0001 << 4 = %h | ov=%b zero=%b (expect 0010, 0, 0)", S, Overflow, Zero);
+        A = 16'hFFFF; B = 16'd8; #10;
+        $display("FFFF << 8 = %h | ov=%b zero=%b (expect FF00, 0, 0)", S, Overflow, Zero);
+        A = 16'h0001; B = 16'd0; #10;
+        $display("0001 << 0 = %h | ov=%b zero=%b (expect 0001, 0, 0)", S, Overflow, Zero);
+        A = 16'h0001; B = 16'd15; #10;
+        $display("0001 << 15 = %h | ov=%b zero=%b (expect 8000, 0, 0)", S, Overflow, Zero);
+
+        $display("SET LESS THAN EQUAL (1001):");
+        ALU_ctrl = 4'b1001;
+        A = 16'd3; B = 16'd5; #10;
+        $display("3 <= 5 = %0d | ov=%b zero=%b (expect 1, 0, 0)", S[0], Overflow, Zero);
+        A = 16'd5; B = 16'd5; #10;
+        $display("5 <= 5 = %0d | ov=%b zero=%b (expect 1, 0, 0)", S[0], Overflow, Zero);
+        A = 16'd7; B = 16'd5; #10;
+        $display("7 <= 5 = %0d | ov=%b zero=%b (expect 0, 0, 1)", S[0], Overflow, Zero);
+        A = 16'hFFFF; B = 16'h0001; #10;
+        $display("-1 <= 1 = %0d | ov=%b zero=%b (expect 1, 0, 0)", S[0], Overflow, Zero);
+        A = 16'h8000; B = 16'h7FFF; #10;
+        $display("INT_MIN <= INT_MAX = %0d | ov=%b zero=%b (expect 1, 0, 0)", S[0], Overflow, Zero);
+
+        $display("LOGICAL SHIFT RIGHT (1010):");
+        ALU_ctrl = 4'b1010;
+        A = 16'h8000; B = 16'd1; #10;
+        $display("8000 >> 1 = %h | ov=%b zero=%b (expect 4000, 0, 0)", S, Overflow, Zero);
+        A = 16'hFFFF; B = 16'd4; #10;
+        $display("FFFF >> 4 = %h | ov=%b zero=%b (expect 0FFF, 0, 0)", S, Overflow, Zero);
+        A = 16'hFFFF; B = 16'd8; #10;
+        $display("FFFF >> 8 = %h | ov=%b zero=%b (expect 00FF, 0, 0)", S, Overflow, Zero);
+        A = 16'hFFFF; B = 16'd0; #10;
+        $display("FFFF >> 0 = %h | ov=%b zero=%b (expect FFFF, 0, 0)", S, Overflow, Zero);
+        A = 16'h8000; B = 16'd15; #10;
+        $display("8000 >> 15 = %h | ov=%b zero=%b (expect 0001, 0, 0)", S, Overflow, Zero);
+
+        $display("ARITHMETIC SHIFT LEFT (1100):");
+        ALU_ctrl = 4'b1100;
+        A = 16'h0001; B = 16'd1; #10;
+        $display("0001 << 1 = %h | ov=%b zero=%b (expect 0002, 0, 0)", S, Overflow, Zero);
+        A = 16'b0100000000000000; B = 16'd1; #10;
+        $display("0100... << 1 | ov=%b zero=%b (expect overflow, 1, 0)", Overflow, Zero);
+        A = 16'h8000; B = 16'd1; #10;
+        $display("8000 << 1 | ov=%b zero=%b (expect overflow, 1, 0)", Overflow, Zero);
+        A = 16'hFFFF; B = 16'd1; #10;
+        $display("FFFF << 1 = %h | ov=%b zero=%b (expect FFFE, 0, 0)", S, Overflow, Zero);
+
+        $display("ARITHMETIC SHIFT RIGHT (1110):");
+        ALU_ctrl = 4'b1110;
+        A = 16'hFF00; B = 16'd1; #10;
+        $display("FF00 >> 1 = %h | ov=%b zero=%b (expect FF80, 0, 0)", S, Overflow, Zero);
+        A = 16'hFF01; B = 16'd1; #10;
+        $display("FF01 >> 1 | ov=%b zero=%b (expect overflow, 1, 0)", Overflow, Zero);
+        A = 16'h0F00; B = 16'd4; #10;
+        $display("0F00 >> 4 = %h | ov=%b zero=%b (expect 00F0, 0, 0)", S, Overflow, Zero);
+        A = 16'h0F00; B = 16'd1; #10;
+        $display("0F00 >> 1 = %h | ov=%b zero=%b (expect 0780, 0, 0)", S, Overflow, Zero);
+        A = 16'h8000; B = 16'd15; #10;
+        $display("8000 >> 15 = %h | ov=%b zero=%b (expect FFFF, 0, 0)", S, Overflow, Zero);
+
+        $finish;
+    end
+
+endmodule
